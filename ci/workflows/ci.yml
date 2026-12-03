@@ -1,0 +1,37 @@
+name: CI Verification (Python Swarm + Next.js Dashboard)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-swarm-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Unit & Integration Tests
+        run: python -m unittest discover -s tests -v
+      - name: Run Live CLI Self-Healing Smoke Check
+        run: python main.py test_vulnerable_code.py --no-color --output-sarif aegis.sarif --save-patch fix.patch
+
+  nextjs-dashboard-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+      - name: Install Dashboard Dependencies
+        run: npm ci
+      - name: Typecheck & Production Build
+        run: npm run build

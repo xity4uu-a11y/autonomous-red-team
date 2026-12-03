@@ -1,0 +1,35 @@
+# Self-hosted enterprise runner stack using Docker + gVisor (runsc)
+# Prerequisite on Linux host: install `runsc` and register runtime in /etc/docker/daemon.json
+services:
+  aegis-sandbox-base:
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox
+    image: aegis-sandbox-py311:latest
+    runtime: runsc
+    network_mode: "none"
+    read_only: true
+    user: "65534:65534"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
+  aegis-control-plane:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    ports:
+      - "8000:8000"
+    environment:
+      AEGIS_HOST: "0.0.0.0"
+      AEGIS_PORT: "8000"
+      AEGIS_PROVIDER: "${AEGIS_PROVIDER:-mock}"
+      AEGIS_SANDBOX: "local"
+    command: ["python", "server.py"]

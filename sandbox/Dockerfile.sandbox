@@ -1,0 +1,18 @@
+# Hardened minimal Python 3.11 verification image for Docker + gVisor (`--runtime=runsc`)
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONUTF8=1
+
+# Remove package manager caches and minimize attack surface
+RUN rm -rf /var/lib/apt/lists/* /root/.cache \
+    && mkdir -p /workspace /tmp \
+    && chmod 1777 /tmp
+
+WORKDIR /workspace
+
+# Run strictly as unprivileged nobody user (UID/GID 65534)
+USER 65534:65534
+
+ENTRYPOINT ["python", "-I"]

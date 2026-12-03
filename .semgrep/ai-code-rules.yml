@@ -1,0 +1,52 @@
+rules:
+  - id: aegis-ai-sqli-fstring
+    languages: [python]
+    severity: ERROR
+    message: Dynamic SQL query constructed via f-string passed to execute(). Use parameterized queries.
+    metadata:
+      cwe: CWE-89
+      aegis_category: SQL_INJECTION
+    pattern-either:
+      - pattern: $CURSOR.execute(f"...")
+      - pattern: |
+          $Q = f"..."
+          ...
+          $CURSOR.execute($Q)
+
+  - id: aegis-ai-unsafe-pickle
+    languages: [python]
+    severity: ERROR
+    message: Untrusted deserialization via pickle.loads() enables arbitrary code execution.
+    metadata:
+      cwe: CWE-502
+      aegis_category: INSECURE_DESERIALIZATION
+    pattern: pickle.loads(...)
+
+  - id: aegis-ai-unsafe-yaml-load
+    languages: [python]
+    severity: ERROR
+    message: yaml.load() without SafeLoader enables arbitrary object instantiation.
+    metadata:
+      cwe: CWE-502
+      aegis_category: INSECURE_DESERIALIZATION
+    patterns:
+      - pattern: yaml.load($DATA)
+      - pattern-not: yaml.load($DATA, Loader=yaml.SafeLoader)
+
+  - id: aegis-ai-subprocess-shell-true
+    languages: [python]
+    severity: WARNING
+    message: subprocess invocation with shell=True exposes OS command injection.
+    metadata:
+      cwe: CWE-78
+      aegis_category: COMMAND_INJECTION
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: aegis-ai-weak-md5-password
+    languages: [python]
+    severity: WARNING
+    message: hashlib.md5() is cryptographically broken and unsalted; use PBKDF2/scrypt/Argon2.
+    metadata:
+      cwe: CWE-916
+      aegis_category: WEAK_CRYPTOGRAPHY
+    pattern: hashlib.md5(...)

@@ -1,0 +1,63 @@
+name: Aegis Red-Blue PR Auditor
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "**/*.py"
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+
+jobs:
+  ai-code-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Aegis Red-Blue Stateful PR Swarm
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python main.py \
+            --git-diff "origin/${{ github.base_ref }}" \
+            --provider "${{ vars.AEGIS_PROVIDER || 'mock' }}" \
+            --sandbox local \
+            --save-patch aegis-self-heal.patch \
+            --output-json aegis-audit-report.json \
+            --output-sarif aegis-results.sarif \
+            --output-pr-comment aegis-pr-comment.md \
+            --post-pr-comment \
+            --no-color
+
+      - name: Upload SARIF 2.1.0 to GitHub Code Scanning
+        if: always() && hashFiles('aegis-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: aegis-results.sarif
+
+      - name: Upload Audit Report & Verified Patch Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-pr-audit-artifacts
+          path: |
+            aegis-audit-report.json
+            aegis-self-heal.patch
+            aegis-results.sarif
+            aegis-pr-comment.md
+          if-no-files-found: ignore

@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Local runtime state & generated artifacts
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.patch
+*.sarif
+audit-report.json
+aegis-audit-report.json
+aegis-pr-comment.md
+report.json
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Next.js / Node (/ui)
+ui/node_modules/
+ui/.next/
+ui/out/
+ui/.vercel/
+ui/next-env.d.ts
+npm-debug.log*
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aegis-red-blue"
+version = "0.1.0"
+description = "Autonomous PR-Triggered AI-Code Auditor & Verified Self-Healing Patcher"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+phase2 = [
+    "langgraph>=0.2.0",
+    "docker>=7.1.0",
+    "tree-sitter>=0.23.0",
+    "tree-sitter-python>=0.23.0",
+    "semgrep>=1.90.0",
+    "pydantic>=2.9.0",
+]
+
+[project.scripts]
+aegis-audit = "main:main"

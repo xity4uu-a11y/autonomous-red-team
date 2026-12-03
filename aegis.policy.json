@@ -1,0 +1,15 @@
+{
+  "policy_version": "1.0",
+  "enforcement_mode": "block_unverified",
+  "block_on_severities": ["CRITICAL", "HIGH"],
+  "max_retries": 3,
+  "max_blast_radius_pct": 60.0,
+  "context_slice_max_chars": 12000,
+  "tier1_triage_provider": "mock",
+  "tier1_triage_model": "qwen2.5-coder:14b",
+  "tier2_reasoning_provider": "mock",
+  "tier2_reasoning_model": "claude-sonnet-4-20250514",
+  "sandbox_backend": "local",
+  "enable_semgrep_bridge": true,
+  "auto_generate_sarif": true
+}

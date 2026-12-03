@@ -1,0 +1,9 @@
+# Phase 1 Local CLI MVP runs on 100% Python 3.11+ standard library (zero install friction).
+# Uncomment below for Phase 2 (LangGraph orchestration, Docker+gVisor SDK, Tree-sitter, Semgrep):
+#
+# langgraph>=0.2.0
+# docker>=7.1.0
+# tree-sitter>=0.23.0
+# tree-sitter-python>=0.23.0
+# semgrep>=1.90.0
+# pydantic>=2.9.0
