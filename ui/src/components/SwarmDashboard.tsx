@@ -19,7 +19,8 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { aegisApi, API_BASE } from "@/lib/api";
+import { aegisApi } from "@/lib/api";
+import { runBrowserSwarmAudit } from "@/lib/browserSwarmEngine";
 import {
   FALLBACK_AUDIT,
   FALLBACK_HEALTH,
@@ -90,8 +91,11 @@ export function SwarmDashboard() {
   const [samples, setSamples] = useState<CodeSample[]>(FALLBACK_SAMPLES);
   const [policy, setPolicy] = useState<AegisPolicy>(FALLBACK_POLICY);
 
-  // Selected run detail / arena result
+  // Selected run detail / arena result + browser-mode history map
   const [activeAudit, setActiveAudit] = useState<AuditResponse>(FALLBACK_AUDIT);
+  const [browserRunCache, setBrowserRunCache] = useState<Record<string, AuditResponse>>({
+    [FALLBACK_AUDIT.run_id]: FALLBACK_AUDIT,
+  });
   const [arenaFilename, setArenaFilename] = useState<string>(FALLBACK_SAMPLES[0].filename);
   const [arenaCode, setArenaCode] = useState<string>(FALLBACK_SAMPLES[0].code);
   const [arenaProvider, setArenaProvider] = useState<string>("mock");
@@ -146,6 +150,8 @@ export function SwarmDashboard() {
 
   const handleSelectRun = async (runId: string) => {
     if (!connected) {
+      const cached = browserRunCache[runId];
+      if (cached) setActiveAudit(cached);
       setActiveTab("arena");
       return;
     }
@@ -170,14 +176,69 @@ export function SwarmDashboard() {
 
   const handleRunArena = async () => {
     setArenaError(null);
-    if (!connected) {
-      setArenaError(
-        `Control plane offline at ${API_BASE}. Run 'python server.py' in d:\\RED TEAM for live swarm execution.`
-      );
+    if (!arenaCode.trim()) {
+      setArenaError("Provide non-empty Python source code to audit.");
       return;
     }
     setArenaRunning(true);
     try {
+      if (!connected) {
+        // Execute interactive client-side Red -> Blue -> Judge engine (GitHub Pages / standalone live demo)
+        const resp = runBrowserSwarmAudit({
+          filename: arenaFilename,
+          code: arenaCode,
+          provider: arenaProvider,
+          auditOnly: arenaAuditOnly,
+          policy,
+        });
+        setActiveAudit(resp);
+        setBrowserRunCache((prev) => ({ ...prev, [resp.run_id]: resp }));
+        setArenaSubView("diff");
+
+        const fileRec = resp.run.files[0];
+        const newRunItem: RunListItem = {
+          run_id: resp.run_id,
+          created_at: resp.run.created_at,
+          trigger_mode: "browser_live_arena",
+          branch: `pr/${arenaFilename.replace(/\.py$/, "")}`,
+          commit_sha: "web-demo",
+          provider: "browser-demo",
+          sandbox_backend: resp.run.sandbox_backend,
+          files_scanned: 1,
+          vulns_found: resp.run.metrics.total_vulnerabilities_found,
+          files_verified: resp.run.metrics.files_patched_and_verified,
+          files_failed: resp.run.metrics.files_failed_gate,
+          exit_code: resp.run.exit_code,
+          estimated_cost_usd: 0,
+          avg_gate_ms: resp.run.avg_gate_ms,
+        };
+        setRuns((prev) => [newRunItem, ...prev]);
+
+        setOverview((prev) => {
+          const nextSev = { ...prev.severity_breakdown };
+          const nextCat = { ...prev.category_breakdown };
+          for (const v of fileRec?.red_audit.vulnerabilities || []) {
+            nextSev[v.severity] = (nextSev[v.severity] || 0) + 1;
+            nextCat[v.category] = (nextCat[v.category] || 0) + 1;
+          }
+          const nextVerified = prev.verified_patches + resp.run.metrics.files_patched_and_verified;
+          const nextFailed = prev.blocked_or_failed_gates + resp.run.metrics.files_failed_gate;
+          const denom = nextVerified + nextFailed;
+          return {
+            ...prev,
+            total_runs: prev.total_runs + 1,
+            total_vulnerabilities_intercepted:
+              prev.total_vulnerabilities_intercepted + resp.run.metrics.total_vulnerabilities_found,
+            verified_patches: nextVerified,
+            blocked_or_failed_gates: nextFailed,
+            self_heal_success_rate_pct: denom > 0 ? Number(((nextVerified / denom) * 100).toFixed(1)) : 100.0,
+            severity_breakdown: nextSev,
+            category_breakdown: nextCat,
+          };
+        });
+        return;
+      }
+
       const resp = await aegisApi.runAudit({
         filename: arenaFilename,
         code: arenaCode,
@@ -200,7 +261,9 @@ export function SwarmDashboard() {
   const handleSavePolicy = async () => {
     setPolicyMessage(null);
     if (!connected) {
-      setPolicyMessage("Standalone preview: start `python server.py` to persist policy changes.");
+      setPolicyMessage(
+        "Policy applied to active browser session (run `python server.py` locally to persist to aegis.policy.json)."
+      );
       return;
     }
     setPolicySaving(true);
@@ -266,15 +329,15 @@ export function SwarmDashboard() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] ${
                 connected
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                  : "border-sky-500/40 bg-sky-500/10 text-sky-300"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  connected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                  connected ? "bg-emerald-400 animate-pulse" : "bg-sky-400 animate-pulse"
                 }`}
               />
-              {connected ? "Control Plane Live (:8000)" : "Standalone Preview Mode"}
+              {connected ? "Control Plane Live (:8000)" : "Interactive Browser Demo"}
             </span>
 
             <button
@@ -329,15 +392,30 @@ export function SwarmDashboard() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-6">
         {!connected && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-100">
             <span>
-              Running in <strong>Standalone Preview Mode</strong> with real seeded telemetry. Start{" "}
-              <code className="rounded bg-obsidian-950 px-1.5 py-0.5 font-mono text-amber-100">
+              <strong>Interactive Browser Swarm Active:</strong> Open{" "}
+              <button
+                type="button"
+                onClick={() => setActiveTab("arena")}
+                className="underline font-semibold text-sky-300 hover:text-white"
+              >
+                Live Red-Blue Arena
+              </button>{" "}
+              to test presets or paste your own Python PR code right here. Run{" "}
+              <code className="rounded bg-obsidian-950 px-1.5 py-0.5 font-mono text-sky-200">
                 python server.py
               </code>{" "}
-              at repo root to execute live Red -&gt; Blue -&gt; Judge swarms from the browser.
+              locally for Python 3.11 subprocess / Docker gVisor sandboxing.
             </span>
-            <span className="font-mono text-[11px] text-amber-300/80">{API_BASE}</span>
+            <a
+              href="https://github.com/xity4uu-a11y/autonomous-red-team"
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono text-[11px] text-sky-300 underline hover:text-white"
+            >
+              GitHub Repo -&gt;
+            </a>
           </div>
         )}
 

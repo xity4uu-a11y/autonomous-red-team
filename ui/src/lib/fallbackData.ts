@@ -97,6 +97,65 @@ def hash_password(password: str) -> str:
     return hashlib.md5(password.encode("utf-8")).hexdigest()
 `,
   },
+  {
+    id: "devops_worker",
+    name: "DevOps Export Worker (CI/CD Flaws)",
+    filename: "devops_export_worker.py",
+    description:
+      "Hardcoded API key, inline SQLi, unsafe pickle.loads(), subprocess shell=True, and unsalted SHA1.",
+    code: `import hashlib
+import pickle
+import sqlite3
+import subprocess
+
+STRIPE_API_KEY = "sk-example-placeholder-000000000000"
+
+
+def export_tenant_report(conn: sqlite3.Connection, tenant_slug: str):
+    cursor = conn.cursor()
+    cursor.execute(f"SELECT id, amount FROM reports WHERE tenant = '{tenant_slug}'")
+    return cursor.fetchall()
+
+
+def load_pipeline_state(raw_bytes: bytes):
+    return pickle.loads(raw_bytes)
+
+
+def compress_archive(filename: str) -> int:
+    proc = subprocess.run(["tar", "-czf", "/tmp/out.tgz", filename], shell=True, check=False)
+    return proc.returncode
+
+
+def hash_webhook_secret(secret: str) -> str:
+    return hashlib.sha1(secret.encode("utf-8")).hexdigest()
+`,
+  },
+  {
+    id: "clean_service",
+    name: "Hardened Invoice Service (Clean PR)",
+    filename: "clean_invoice_service.py",
+    description:
+      "Parameterized SQL, environment-bound config, and strict ownership guard — verifies zero false positives.",
+    code: `import os
+import sqlite3
+
+
+def get_service_region() -> str:
+    return os.environ.get("AEGIS_REGION", "us-east-1")
+
+
+def get_scoped_invoice(conn: sqlite3.Connection, invoice_id: int, requester_id: int, requester_role: str = "user"):
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, owner_id, amount_cents FROM invoices WHERE id = ?", (invoice_id,))
+    row = cursor.fetchone()
+    if row is None:
+        return None
+    invoice = dict(row)
+    if invoice["owner_id"] != requester_id and requester_role != "admin":
+        raise PermissionError("Unauthorized cross-tenant invoice access")
+    return invoice
+`,
+  },
 ];
 
 export const FALLBACK_AUDIT: AuditResponse = {

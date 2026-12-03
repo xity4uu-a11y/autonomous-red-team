@@ -1,9 +1,12 @@
 # Aegis Red-Blue: Autonomous Red Team & Self-Healing AI-Code Auditor
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](pyproject.toml)
-[![Next.js 15](https://img.shields.io/badge/Dashboard-Next.js%2015-000000.svg)](ui/README.md)
-[![SARIF 2.1.0](https://img.shields.io/badge/Code%20Scanning-SARIF%202.1.0-10B981.svg)](core/sarif.py)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20Swarm-0EA5E9?style=for-the-badge&logo=githubpages&logoColor=white)](https://xity4uu-a11y.github.io/autonomous-red-team/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![Next.js 15](https://img.shields.io/badge/Dashboard-Next.js%2015-000000.svg?style=for-the-badge&logo=nextdotjs&logoColor=white)](ui/README.md)
+
+> **Try it live in your browser before installing:** **[https://xity4uu-a11y.github.io/autonomous-red-team/](https://xity4uu-a11y.github.io/autonomous-red-team/)**
+> Open **Live Red-Blue Arena** to run the Red Agent auditor, inspect colorized self-healing Git diffs, verify 4-gate Judge proofs, and export `.patch` / SARIF 2.1.0 reports directly on presets or your own Python code.
 
 **The Enterprise Immune System for AI-Generated Code.**
 Aegis Red-Blue intercepts Pull Requests before merge, hunts subtle business-logic flaws and AI-generated vulnerabilities (**BOLA/IDOR**, **SQLi**, **unsafe deserialization**, **hardcoded credentials**, **weak cryptography**, **command injection**), generates minimal self-healing patches, and **proves both exploit neutralization and zero regressions** in an isolated sandbox before emitting a verified PR patch + SARIF 2.1.0 report.
